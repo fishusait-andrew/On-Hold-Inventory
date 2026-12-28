@@ -21,7 +21,7 @@ internal static class Program
         public int holding { get; set; }
         public int warranty { get; set; }
         public long internalId { get; set; }
-        public int oldQuantityOnHold { get; set; }
+        public int? oldQuantityOnHold { get; set; }
         public int newQuantityOnHold { get; set; }
     }
 
@@ -116,7 +116,9 @@ internal static class Program
         while (true)
         {
             // Retrieve the next group of item IDs automatically.
-            string query = $"SELECT id, custitem_on_hold_inventory FROM item WHERE custitem_item_active_status = 2 AND itemtype = 'InvtPart' AND id > {lastItemId.ToString(System.Globalization.CultureInfo.InvariantCulture)} ORDER BY id"; List<JsonElement> itemRows = await RunSuiteQlAsync(http, baseUrl, query, batchSize, false);
+            string query = $"SELECT id, custitem_on_hold_inventory FROM item WHERE custitem_item_active_status = 2 AND itemtype = 'InvtPart' AND id > {lastItemId.ToString(System.Globalization.CultureInfo.InvariantCulture)} ORDER BY id";
+
+            List<JsonElement> itemRows = await RunSuiteQlAsync(http, baseUrl, query, batchSize, false);
 
             if (itemRows.Count == 0)
             {
@@ -131,7 +133,7 @@ internal static class Program
             {
                 long internalId = long.Parse(row.GetProperty("id").ToString(), System.Globalization.CultureInfo.InvariantCulture);
 
-                int oldQuantityOnHold = 0;
+                int? oldQuantityOnHold = null;
 
                 if (row.TryGetProperty("custitem_on_hold_inventory", out JsonElement value) && value.ValueKind != JsonValueKind.Null)
                 {
@@ -221,7 +223,7 @@ internal static class Program
         {
             try
             {
-                if(item.oldQuantityOnHold == item.newQuantityOnHold)
+                if (item.oldQuantityOnHold == item.newQuantityOnHold)
                 {
                     //Console.WriteLine($"INFO Phase=ItemUpdate Event=Skipped Reason=NoChange ItemId={item.internalId} OldQuantityOnHold={item.oldQuantityOnHold} NewQuantityOnHold={item.newQuantityOnHold}");
                     continue;
@@ -333,13 +335,9 @@ internal static class Program
 
         foreach (JsonElement row in rows)
         {
-            if (!row.TryGetProperty("quantityonhand", out JsonElement value) || value.ValueKind == JsonValueKind.Null)
+            if (row.TryGetProperty("quantityonhand", out JsonElement value) && value.ValueKind != JsonValueKind.Null)
             {
-                total = 0;
-            }
-            else
-            {
-                total = int.Parse(value.ToString(), System.Globalization.CultureInfo.InvariantCulture);
+                total += int.Parse(value.ToString(), System.Globalization.CultureInfo.InvariantCulture);
             }
         }
 
