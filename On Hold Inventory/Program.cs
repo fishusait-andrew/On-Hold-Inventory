@@ -26,7 +26,7 @@ internal static class Program
     }
 
     private static async Task Main(string[] args)
-    {
+    {//
         try
         {
             Console.WriteLine($"INFO Event=RunStarted Utc={DateTimeOffset.UtcNow:O} DebugMode={isDebug}");
